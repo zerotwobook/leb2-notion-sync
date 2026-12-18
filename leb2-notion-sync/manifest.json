@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "LEB2 → Notion Student Planner Sync",
+  "description": "A centered LEB2 planner: review assignments by course or calendar and import only selected work into Notion.",
+  "version": "0.11.0",
+  "permissions": ["storage", "tabs", "scripting", "alarms"],
+  "optional_permissions": ["notifications"],
+  "host_permissions": ["https://api.notion.com/*", "https://app.leb2.org/*"],
+  "action": {"default_title": "Open LEB2 → Notion planner"},
+  "background": {"service_worker": "background.js"},
+  "content_scripts": [
+    {"matches": ["https://app.leb2.org/*"], "js": ["sync-core.js", "overlay.js", "content.js"], "run_at": "document_idle"}
+  ],
+  "web_accessible_resources": [
+    {"resources": ["popup.html"], "matches": ["https://app.leb2.org/*"]}
+  ]
+}

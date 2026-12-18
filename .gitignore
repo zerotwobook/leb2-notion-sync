@@ -1,0 +1,17 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# Browser artifacts and build outputs
+.playwright-cli/
+output/
+node_modules/
+*.zip
+*.log
+# Editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

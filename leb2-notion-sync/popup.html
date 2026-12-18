@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LEB2 → Notion Planner</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="workspace-header">
+    <div class="heading">
+      <span class="brand-mark" aria-hidden="true">N</span>
+      <div><h1>งานของฉัน</h1><p id="scan-info">LEB2 → Notion</p></div>
+    </div>
+    <div class="header-actions">
+      <button id="history-open" class="secondary" type="button" title="ประวัติการนำเข้า" aria-label="ประวัติการนำเข้า" aria-haspopup="dialog" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v5l4 2"/></svg><span>ประวัติ</span>
+      </button>
+      <button id="settings-toggle" class="secondary settings-button" type="button" aria-label="ตั้งค่า Notion" title="ตั้งค่า Notion">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 3-.5 2-2 .9-1.9-.6-2 3.4 1.5 1.4v2.3L2.6 14l2 3.4 2-.6 1.9 1 .5 2.2h4l.5-2.2 2-1 1.9.6 2-3.4-1.5-1.6v-2.3L20 8.7l-2-3.4-2 .6-1.9-.9-.5-2z"/><circle cx="11.3" cy="11.4" r="3"/></svg>
+        <span id="connection-hint">เชื่อมต่อ Notion</span>
+      </button>
+      <button id="sync" class="secondary scan-button" type="button">
+        <svg class="sync-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 7a7 7 0 0 1 11.6-1L20 9M4 15l2.3 3A7 7 0 0 0 17.9 17"/></svg>
+        <span id="sync-label">สแกนอีกครั้ง</span>
+      </button>
+      <button id="close-planner" class="icon-button close-button" type="button" aria-label="ปิดหน้าต่าง" title="ปิด (Esc)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="term-prompt" hidden>
+    <label for="semester">เลือกเทอม</label>
+    <select id="semester" aria-label="เทอมที่ต้องการสแกน"></select>
+    <button class="secondary" type="button" id="scan-term">สแกนเทอมนี้</button>
+  </div>
+  <div class="workspace-toolbar">
+    <nav class="quick" aria-label="เลือกกลุ่มงาน">
+      <button data-scope="pending">ยังไม่ส่ง <span></span></button>
+      <button data-scope="new" title="งานที่พบครั้งแรกในการสแกนล่าสุดและยังไม่มีประวัตินำเข้า">งานใหม่ <span></span></button>
+      <button data-scope="soon" title="งานที่ยังไม่ส่งและครบกำหนดวันนี้ถึงอีก 6 วัน">ใกล้ส่ง <span></span></button>
+      <button data-scope="undated" title="งานที่ยังไม่ส่งและไม่มีกำหนดส่ง">ไม่มีกำหนด <span></span></button>
+      <button data-scope="all">ทั้งหมด <span></span></button>
+      <button type="button" id="show-hidden" aria-haspopup="dialog">ที่ซ่อน <span id="hidden-count">0</span></button>
+    </nav>
+    <div class="view-tabs" role="tablist" aria-label="มุมมอง">
+      <button id="course-tab" type="button" role="tab" aria-selected="true" title="แยกตามรายวิชา" aria-label="รายวิชา" aria-controls="list-view">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5c4-2 6-1 9 1 3-2 5-3 9-1v15c-4-2-6-1-9 1-3-2-5-3-9-1zM12 6v15"/></svg><span>รายวิชา</span>
+      </button>
+      <button id="list-tab" type="button" role="tab" aria-selected="false" tabindex="-1" title="รายการ" aria-label="รายการ" aria-controls="list-view">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5h11M10 12h11M10 19h11M3 3h4v4H3zM3 10h4v4H3zM3 17h4v4H3z"/></svg><span>รายการ</span>
+      </button>
+      <button id="calendar-tab" type="button" role="tab" aria-selected="false" title="ปฏิทิน" aria-label="ปฏิทิน" aria-controls="calendar-view" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg><span>ปฏิทิน</span>
+      </button>
+    </div>
+    <div class="toolbar-actions">
+      <div class="search-field">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+        <input id="search" type="search" maxlength="200" placeholder="ค้นหางานหรือวิชา" aria-label="ค้นหางานหรือวิชา">
+      </div>
+      <select id="course" aria-label="รายวิชา"><option value="all">ทุกวิชา</option></select>
+      <select id="sort" aria-label="เรียงงาน"><option value="due-asc">ใกล้ส่งก่อน</option><option value="due-desc">ไกลสุดก่อน</option><option value="title">ตามชื่องาน</option></select>
+      <details id="filter-menu" class="filter-menu">
+        <summary>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+          ตัวกรอง <span id="filter-count" class="filter-count">4</span>
+        </summary>
+        <div class="filter-panel">
+          <fieldset id="status-filters" class="status-filters">
+            <legend>สถานะการส่ง</legend>
+            <label><input type="checkbox" data-status="pending" checked>ยังไม่ส่ง</label>
+            <label><input type="checkbox" data-status="overdue">เลยกำหนด</label>
+            <label><input type="checkbox" data-status="submitted">ส่งแล้ว</label>
+            <label><input type="checkbox" data-status="submitted_late">ส่งช้า</label>
+            <label><input type="checkbox" data-status="unknown">ไม่ทราบสถานะ</label>
+          </fieldset>
+          <label class="journal-filter">สถานะใน Notion
+            <select id="sync-filter">
+              <option value="all">ทุกสถานะ</option>
+              <option value="new">งานใหม่</option>
+              <option value="untracked">ยังไม่ได้นำเข้า</option>
+              <option value="imported">นำเข้าแล้ว</option>
+              <option value="changed">มีการเปลี่ยนแปลง</option>
+              <option value="failed">นำเข้าไม่สำเร็จ</option>
+            </select>
+          </label>
+          <p id="unknown-note" class="notice" hidden></p>
+          <button id="filter-done" class="primary" type="button">เสร็จสิ้น</button>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="selection-toolbar">
+    <label><input type="checkbox" id="select-visible"><span id="select-label">เลือกทั้งหมด</span></label>
+    <span id="visible-count">0 งาน</span>
+    <button type="button" id="clear-partial" class="text-action" hidden>ล้างที่เลือก</button>
+    <button type="button" id="toggle-groups" class="text-action" hidden>ย่อทุกวิชา</button>
+    <button id="clear-filters" class="text-action" hidden>ล้างตัวกรอง</button>
+    <button type="button" id="hide-selected" class="text-action" title="เอางานที่เลือกออกจากรายการเท่านั้น กู้คืนได้ที่เมนูที่ซ่อน">เอาออกจากรายการ</button>
+  </div>
+
+  <main class="workspace-main" id="workspace-main">
+    <section id="empty-state" class="welcome-state">
+      <div class="welcome-icon" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="11" y="10" width="28" height="33" rx="4"/><rect x="18" y="6" width="14" height="8" rx="3"/><path d="m17 25 3 3 5-6M28 25h5M17 35h16"/></svg></div>
+      <h2>เริ่มจากสแกนงานใน LEB2</h2>
+      <p>เปิด <a href="https://app.leb2.org/class" target="_blank" rel="noopener noreferrer">หน้า Class ↗</a> แล้วเลือกเทอมที่ต้องการก่อนสแกน</p>
+      <button id="empty-scan" class="primary" type="button">สแกน LEB2</button>
+    </section>
+
+    <section id="review" class="review" hidden aria-label="เลือกงาน">
+      <div id="list-view" role="tabpanel" aria-labelledby="course-tab">
+        <div id="task-list" class="course-groups" aria-label="Assignments"></div>
+      </div>
+      <div id="calendar-view" role="tabpanel" aria-labelledby="calendar-tab" hidden>
+        <div class="calendar-toolbar">
+          <h2 id="calendar-month"></h2>
+          <div class="calendar-navigation">
+            <button id="calendar-undated" class="secondary" type="button" hidden>ไม่มีกำหนดส่ง</button>
+            <button id="calendar-today" class="secondary" type="button">วันนี้</button>
+            <button id="calendar-prev" class="icon-button" type="button" aria-label="เดือนก่อนหน้า">‹</button>
+            <button id="calendar-next" class="icon-button" type="button" aria-label="เดือนถัดไป">›</button>
+          </div>
+        </div>
+        <div class="calendar-scroll">
+          <div class="calendar-weekdays" aria-hidden="true"><span>จ.</span><span>อ.</span><span>พ.</span><span>พฤ.</span><span>ศ.</span><span>ส.</span><span>อา.</span></div>
+          <div id="calendar-grid" class="calendar-grid" aria-label="Assignment calendar"></div>
+        </div>
+        <section id="undated-section" class="undated-section" hidden><h3>ไม่มีกำหนดส่ง</h3><div id="undated-tasks"></div></section>
+      </div>
+      <div id="empty-list" class="empty-list" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H3l7 8v7l4 2v-9l2-2M18 3l4 4m0-4-4 4"/></svg><h2>ไม่พบงานในกลุ่มนี้</h2><p>ลองเปลี่ยนกลุ่มงานหรือกดล้างตัวกรอง</p></div>
+    </section>
+  </main>
+
+  <footer class="workspace-footer">
+    <div id="run-controls" hidden>
+      <progress id="run-progress" aria-label="ความคืบหน้า"></progress>
+      <button id="stop-run" type="button" class="secondary">หยุด</button>
+    </div>
+    <div class="feedback"><div id="message" class="message" role="status" aria-live="polite" aria-atomic="true"></div><button type="button" id="undo-hide" hidden>เลิกทำ</button></div>
+    <details id="import-notes" class="import-notes" hidden><summary id="notes-label">Import notes</summary><ul id="notes-list"></ul><p>หมายเหตุเหล่านี้จะแสดงในหน้างานบน Notion ด้วย</p></details>
+    <div class="footer-actions">
+      <div class="footer-context">
+        <div class="selection-summary"><strong id="selection-count" aria-live="polite">สแกนก่อนเลือกงาน</strong>
+          <button type="button" id="review-selected" aria-haspopup="dialog" hidden>ตรวจรายการ</button>
+        </div>
+        <div id="results" class="sync-summary" hidden aria-label="ผลการนำเข้าล่าสุด"><span><b id="created">—</b> งานใหม่</span><span><b id="updated">—</b> อัปเดต</span><span><b id="unchanged">—</b> เหมือนเดิม</span></div>
+        <span id="last" class="last"></span>
+      </div>
+      <button id="import" class="primary import-button" type="button" disabled><span class="notion-mark" aria-hidden="true">N</span><span id="import-label">นำเข้า Notion</span></button>
+    </div>
+  </footer>
+
+  <dialog id="task-dialog" class="settings-dialog planner-dialog" aria-labelledby="task-heading">
+    <div class="settings-heading"><h2 id="task-heading">รายละเอียดงาน</h2><button class="icon-button" type="button" aria-label="ปิดรายละเอียด" data-close>×</button></div>
+    <p id="task-meta"></p>
+    <div id="task-body"></div>
+    <h3>ไฟล์แนบและลิงก์</h3>
+    <div id="task-files"></div>
+    <p id="task-warnings" class="notice"></p>
+    <a id="task-source" class="secondary" target="_blank" rel="noopener noreferrer">เปิดงานใน LEB2 ↗</a>
+  </dialog>
+  <dialog id="history-dialog" class="settings-dialog planner-dialog" aria-labelledby="history-title">
+    <div class="settings-heading"><h2 id="history-title">ประวัติการนำเข้า</h2><button type="button" class="icon-button" data-close aria-label="ปิดประวัติ">×</button></div>
+    <p class="settings-description">ผลจากส่วนขยายในเบราว์เซอร์นี้ เฉพาะบัญชี เทอม และฐานข้อมูลที่เลือก เก็บสูงสุด 15 ครั้ง</p>
+    <div id="history-list"></div>
+  </dialog>
+
+  <dialog id="selected-dialog" class="settings-dialog" aria-labelledby="selected-title">
+    <div class="settings-heading">
+      <h2 id="selected-title">งานที่เลือก</h2>
+      <button type="button" id="selected-close" class="icon-button" aria-label="ปิดรายการที่เลือก">×</button>
+    </div>
+    <p class="settings-description">นำเครื่องหมายถูกออกเพื่อยกเลิกการเลือกงาน การเปลี่ยนแปลงมีผลทันที</p>
+    <div id="selected-list"></div>
+    <div class="hidden-footer">
+      <button type="button" id="clear-selection" class="secondary">ล้างการเลือก</button>
+      <button type="button" id="selected-done" class="primary">เสร็จสิ้น</button>
+    </div>
+  </dialog>
+
+  <dialog id="hidden-dialog" class="settings-dialog" aria-labelledby="hidden-title">
+    <div class="settings-heading">
+      <h2 id="hidden-title">งานที่ซ่อนไว้</h2>
+      <button id="hidden-close" type="button" class="icon-button" aria-label="ปิดรายการที่ซ่อน">×</button>
+    </div>
+    <p class="settings-description">งานที่ซ่อนจะไม่ถูกนำเข้า ข้อมูลเดิมใน LEB2 และ Notion ยังคงอยู่</p>
+    <div id="hidden-list"></div>
+    <div class="hidden-footer">
+      <button type="button" id="restore-all" class="secondary">แสดงทั้งหมดอีกครั้ง</button>
+      <button type="button" id="hidden-done" class="primary">เสร็จสิ้น</button>
+    </div>
+  </dialog>
+
+  <dialog id="connection" class="settings-dialog" aria-labelledby="settings-title">
+    <div class="settings-heading"><div><span class="eyebrow">LEB2 → NOTION</span><h2 id="settings-title">ตั้งค่า Notion</h2></div><button id="settings-close" class="icon-button" type="button" aria-label="ปิดการตั้งค่า"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <p class="settings-description">เชื่อมต่อฐานข้อมูลงานของคุณ ระบบจะจำการตั้งค่าไว้ในเบราว์เซอร์นี้</p>
+    <div class="field">
+      <div class="label-row"><label for="token">Integration token</label><a href="https://app.notion.com/developers/connections" target="_blank" rel="noopener noreferrer">สร้างโทเคน ↗</a></div>
+      <input type="password" id="token" autocomplete="off" spellcheck="false" placeholder="ntn_... or secret_..." aria-describedby="token-note">
+    </div>
+    <div class="field"><label for="database">Data source ID</label><input id="database" autocomplete="off" spellcheck="false" placeholder="Your Notion data source ID" aria-describedby="setup-note"></div>
+    <p class="note" id="setup-note">แชร์ฐานข้อมูลให้ Integration แล้วเพิ่มคอลัมน์ข้อความชื่อ <code>LEB2 Event ID</code>.</p>
+    <fieldset class="pacing">
+      <legend>ระยะห่างระหว่างคำขอ</legend>
+      <p id="interval-help">หากระบบจำกัดความเร็ว ให้เพิ่มระยะเวลารอในบริการนั้น</p>
+      <div>
+        <label>LEB2 · สแกน<select id="leb2IntervalMs" aria-describedby="interval-help"></select></label>
+        <label>Notion · นำเข้า<select id="notionIntervalMs" aria-describedby="interval-help"></select></label>
+      </div>
+    </fieldset>
+    <div class="reminders">
+      <label for="reminder">แจ้งเตือนก่อนกำหนดส่ง</label>
+      <select id="reminder">
+        <option value="0">ปิด</option><option value="15">15 นาที</option><option value="30">30 นาที</option>
+        <option value="60">1 ชั่วโมง</option><option value="180">3 ชั่วโมง</option>
+        <option value="360">6 ชั่วโมง</option><option value="720">12 ชั่วโมง</option>
+        <option value="1440">1 วัน</option><option value="2880">2 วัน</option>
+      </select>
+      <p class="note">เตือนงานที่ยังไม่ส่งจากการสแกนล่าสุด เมื่อ Chrome ทำงานอยู่</p>
+    </div>
+    <div class="auto-panel"><div><label for="auto">สแกนอัตโนมัติ</label><p id="auto-note">เมื่อเปิดหน้า Class ห่างกันอย่างน้อย 10 นาที โดยไม่ส่งงานเข้า Notion เอง</p></div><input type="checkbox" class="toggle" role="switch" id="auto" aria-describedby="auto-note"></div>
+    <p id="connection-feedback" class="connection-feedback" aria-live="polite" hidden></p>
+    <div class="settings-actions"><button id="test" class="secondary" type="button">ทดสอบการเชื่อมต่อ</button><button id="save" class="primary" type="button">บันทึกการตั้งค่า</button></div>
+    <p class="privacy" id="token-note">โทเคนเก็บอยู่ในเบราว์เซอร์นี้และส่งให้ Notion เท่านั้น</p>
+  </dialog>
+  <script src="sync-core.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
